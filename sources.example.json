@@ -32,13 +32,19 @@
     "id": "arxiv-ai",
     "type": "rss",
     "url": "https://arxiv.org/rss/cs.AI",
-    "tags": ["ai", "research"]
+    "tags": ["ai", "research"],
+    "options": {
+      "maxAgeDays": 3
+    }
   },
   {
     "id": "hn-rss",
     "type": "rss",
     "url": "https://hnrss.org/frontpage?points=100",
     "tags": ["tech"],
-    "enabled": false
+    "enabled": false,
+    "options": {
+      "maxAgeDays": 7
+    }
   }
 ]
