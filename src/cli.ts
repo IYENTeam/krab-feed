@@ -1,9 +1,22 @@
 #!/usr/bin/env bun
 import { readFileSync, existsSync } from "fs";
 import { registry } from "./adapters/registry.ts";
+import { FeedCache } from "./cache.ts";
 import type { SourceConfig, SourceItem } from "./adapters/base.ts";
 
 const SOURCES_FILE = process.env.KRAB_SOURCES ?? "./sources.json";
+
+const args = process.argv.slice(2);
+const jsonMode = args.includes("--json");
+const noCache = args.includes("--no-cache");
+
+function log(msg: string): void {
+  if (jsonMode) {
+    process.stderr.write(msg + "\n");
+  } else {
+    console.log(msg);
+  }
+}
 
 function loadSources(): SourceConfig[] {
   const file = existsSync(SOURCES_FILE) ? SOURCES_FILE : "./sources.example.json";
@@ -33,35 +46,32 @@ function formatItem(item: SourceItem, index: number): string {
 async function main() {
   const sources = loadSources();
   const enabled = sources.filter((s) => s.enabled !== false);
+  const cache = new FeedCache();
 
-  console.log(`\n🔍 krab-feed — 소스 ${enabled.length}개에서 수집 중...\n`);
+  log(`\n🔍 krab-feed — 소스 ${enabled.length}개에서 수집 중...\n`);
 
-  const items = await registry.fetchAll(sources);
+  const items = await registry.fetchAll(sources, { cache: noCache ? undefined : cache });
 
   if (items.length === 0) {
-    console.log("수집된 항목이 없습니다.");
+    log("수집된 항목이 없습니다.");
     return;
   }
 
-  // 최신순 정렬
   items.sort((a, b) => {
     const ta = a.publishedAt?.getTime() ?? 0;
     const tb = b.publishedAt?.getTime() ?? 0;
     return tb - ta;
   });
 
-  console.log(`✅ 총 ${items.length}개 수집\n`);
-  console.log("─".repeat(60));
-
-  items.forEach((item, i) => {
-    console.log(formatItem(item, i));
-    console.log("─".repeat(60));
-  });
-
-  // JSON 출력 옵션 (파이프라인 연동용)
-  if (process.argv.includes("--json")) {
-    console.log("\n[JSON OUTPUT]");
+  if (jsonMode) {
     console.log(JSON.stringify(items, null, 2));
+  } else {
+    log(`✅ 총 ${items.length}개 수집\n`);
+    log("─".repeat(60));
+    items.forEach((item, i) => {
+      log(formatItem(item, i));
+      log("─".repeat(60));
+    });
   }
 }
 

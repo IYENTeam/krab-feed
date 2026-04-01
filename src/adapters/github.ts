@@ -14,6 +14,49 @@ interface GHSearchResponse {
   items: GHRepo[];
 }
 
+const MAX_RETRIES = 3;
+const BASE_BACKOFF_MS = 1000;
+
+async function fetchWithRateLimit(
+  url: string,
+  headers: Record<string, string>,
+  configId: string,
+): Promise<Response> {
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const res = await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(10_000),
+    });
+
+    const remaining = res.headers.get("x-ratelimit-remaining");
+    if (remaining !== null && parseInt(remaining, 10) <= 5) {
+      const resetAt = res.headers.get("x-ratelimit-reset");
+      const resetTime = resetAt
+        ? new Date(parseInt(resetAt, 10) * 1000).toLocaleTimeString()
+        : "unknown";
+      console.error(
+        `[github:${configId}] ⚠️  Rate limit nearly exhausted (${remaining} remaining, resets at ${resetTime})`,
+      );
+    }
+
+    if (res.status !== 429 || attempt === MAX_RETRIES) {
+      return res;
+    }
+
+    const retryAfter = res.headers.get("retry-after");
+    const waitMs = retryAfter
+      ? parseInt(retryAfter, 10) * 1000
+      : BASE_BACKOFF_MS * Math.pow(2, attempt);
+
+    console.error(
+      `[github:${configId}] Rate limited (429). Retry ${attempt + 1}/${MAX_RETRIES} after ${waitMs}ms`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
+
+  throw new Error(`[github:${configId}] Rate limited after ${MAX_RETRIES} retries`);
+}
+
 export class GitHubAdapter implements SourceAdapter {
   readonly type = "github";
 
@@ -23,7 +66,6 @@ export class GitHubAdapter implements SourceAdapter {
     const limit = (config.options?.limit as number) ?? 15;
     const minStars = (config.options?.minStars as number) ?? 100;
 
-    // 최근 7일 이내 생성된 래포 기준 트렌딩
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
       .toISOString()
       .slice(0, 10);
@@ -46,10 +88,7 @@ export class GitHubAdapter implements SourceAdapter {
     const token = process.env.GITHUB_TOKEN;
     if (token) headers["Authorization"] = `Bearer ${token}`;
 
-    const res = await fetch(url.toString(), {
-      headers,
-      signal: AbortSignal.timeout(10_000),
-    });
+    const res = await fetchWithRateLimit(url.toString(), headers, config.id);
 
     if (!res.ok) throw new Error(`[github:${config.id}] HTTP ${res.status}`);
 
