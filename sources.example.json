@@ -1,0 +1,44 @@
+[
+  {
+    "id": "hn-top",
+    "type": "hn",
+    "tags": ["tech", "startup"],
+    "options": {
+      "storyType": "top",
+      "limit": 15,
+      "minScore": 100
+    }
+  },
+  {
+    "id": "github-ai",
+    "type": "github",
+    "tags": ["ai", "opensource"],
+    "options": {
+      "topic": "llm",
+      "minStars": 200
+    }
+  },
+  {
+    "id": "github-rust",
+    "type": "github",
+    "tags": ["rust", "opensource"],
+    "enabled": false,
+    "options": {
+      "language": "rust",
+      "minStars": 100
+    }
+  },
+  {
+    "id": "arxiv-ai",
+    "type": "rss",
+    "url": "https://arxiv.org/rss/cs.AI",
+    "tags": ["ai", "research"]
+  },
+  {
+    "id": "hn-rss",
+    "type": "rss",
+    "url": "https://hnrss.org/frontpage?points=100",
+    "tags": ["tech"],
+    "enabled": false
+  }
+]

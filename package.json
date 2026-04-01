@@ -1,0 +1,19 @@
+{
+  "name": "krab-feed",
+  "version": "0.1.0",
+  "description": "Content source adapters for threads publishing pipeline",
+  "type": "module",
+  "bin": {
+    "krab-feed": "./src/cli.ts"
+  },
+  "scripts": {
+    "run": "bun src/cli.ts",
+    "fetch": "bun src/cli.ts fetch"
+  },
+  "dependencies": {
+    "rss-parser": "^3.13.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}
